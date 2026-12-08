@@ -9,8 +9,24 @@ on:
   workflow_dispatch:
 
 jobs:
+  # MC 26.3 / 26.4 のマトリクスビルド。jar 名は more-carts-<version>-mc<label>.jar
   mod:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc_label: '26.3'
+            mc_version: '26.3'
+            mc_range: '~26.3'
+            fabric_api: '0.162.0+26.3'
+            polymer: '0.18.2+26.3'
+          - mc_label: '26.4'
+            # 26.4 は RC2（正式リリースと同等扱い）。正式リリース時は 26.4 に変更
+            mc_version: '26.4-rc-2'
+            mc_range: '~26.4-'
+            fabric_api: '0.169.2+26.4'
+            polymer: '0.19.0+26.4-rc-1'
     steps:
       - uses: actions/checkout@v4
 
@@ -23,16 +39,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build mod (Minecraft 26.3)
+      - name: Build mod (Minecraft ${{ matrix.mc_label }})
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon --stacktrace
+          ./gradlew build --no-daemon --stacktrace \
+            "-Pminecraft_version=${{ matrix.mc_version }}" \
+            "-Pmc_range=${{ matrix.mc_range }}" \
+            "-Pmc_label=${{ matrix.mc_label }}" \
+            "-Pfabric_api_version=${{ matrix.fabric_api }}" \
+            "-Ppolymer_version=${{ matrix.polymer }}"
           rm -f build/libs/*-sources.jar
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
-          name: more-carts-jar
+          name: more-carts-jar-${{ matrix.mc_label }}
           path: build/libs/*.jar
 
   # MOD 同梱のアセット (src/main/resources/assets/silent-cart) からサーバー配置用の
@@ -103,9 +124,11 @@ jobs:
             echo "require-resource-pack=true"
             echo '```'
             echo
-            echo "## 導入方法 (Minecraft 26.3 / Fabric サーバー)"
+            echo "## 導入方法 (Minecraft 26.3 / 26.4 Fabric サーバー)"
             echo
-            echo "- サーバーの mods/ に下表の jar + Polymer \`polymer-bundled-0.18.2+26.3.jar\` (Modrinth) + Fabric API を入れる"
+            echo "- サーバーの mods/ に MC バージョンに応じた下表の jar + Polymer + Fabric API を入れる（jar と Polymer は MC バージョンを一致させる）"
+            echo "  - MC 26.3: \`more-carts-*-mc26.3.jar\` + \`polymer-bundled-0.18.2+26.3.jar\` (Modrinth) + Fabric API"
+            echo "  - MC 26.4: \`more-carts-*-mc26.4.jar\` + \`polymer-bundled-0.19.0+26.4-rc-1.jar\` (Modrinth) + Fabric API"
             echo "- クライアントはバニラでOK。アイテムの見た目 (スライム緑アイコン) は上記リソースパックで表示される"
             echo
             echo "## 添付ファイルと SHA-1"

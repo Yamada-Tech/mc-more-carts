@@ -39,10 +39,14 @@ dependencies {
 
 processResources {
 	def version = project.version
+	// MC 依存の範囲指定（fabric.mod.json の minecraft）。CI のマトリクスビルドでは
+	// -Pmc_range="~26.3" のように上書きされる（デフォルトは gradle.properties の 26.4 系）
+	def mcRange = project.findProperty("mc_range") ?: "~26.4-"
 	inputs.property "version", version
+	inputs.property "mc_range", mcRange
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "mc_range": mcRange
 	}
 }
 
@@ -55,6 +59,16 @@ java {
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// jar 名に MC バージョンラベルを付与（more-carts-1.0.0-mc26.3.jar / -mc26.4.jar）。
+// -Pmc_label でマトリクス側から指定（デフォルトは gradle.properties の mc_label）
+def mcLabel = project.findProperty("mc_label") ?: project.mc_label
+tasks.named("jar", Jar) {
+	archiveFileName = "${project.archives_base_name}-${project.version}-mc${mcLabel}.jar"
+}
+tasks.named("sourcesJar", Jar) {
+	archiveFileName = "${project.archives_base_name}-${project.version}-mc${mcLabel}-sources.jar"
 }
 
 jar {

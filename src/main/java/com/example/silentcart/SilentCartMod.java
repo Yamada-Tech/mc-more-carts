@@ -45,8 +45,9 @@ public class SilentCartMod implements ModInitializer {
 			ResourceKey.create(Registries.ITEM, id("silent_minecart"));
 
 	// クライアントにはバニラトロッコ + カスタムアイテムモデル（silent-cart:item/silent_minecart）として見える
+	// 配置先エンティティの指定は SilentMinecartItem#useOn で行う
+	// （26.4 の Item#Properties#spawns は 26.3 に無いため単一ソースでは使用しない）
 	public static final Item SILENT_MINECART_ITEM = new SilentMinecartItem(
-			SILENT_MINECART,
 			new Item.Properties()
 					.stacksTo(1)
 					.setId(SILENT_MINECART_ITEM_KEY)
